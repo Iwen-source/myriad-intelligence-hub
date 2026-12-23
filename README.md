@@ -152,48 +152,37 @@ npm run dev
 ### 1. 平台总体分层架构
 
 ```mermaid
-flowchart TB
-    classDef web fill:#1E3A8A,stroke:#60A5FA,color:#FFFFFF,stroke-width:1.5px
-    classDef sec fill:#4C1D95,stroke:#A78BFA,color:#FFFFFF,stroke-width:1.5px
-    classDef biz fill:#0F766E,stroke:#5EEAD4,color:#FFFFFF,stroke-width:1.5px
-    classDef ai fill:#7C2D12,stroke:#FDBA74,color:#FFFFFF,stroke-width:1.5px
-    classDef infra fill:#1F2937,stroke:#9CA3AF,color:#FFFFFF,stroke-width:1.5px
-
-    subgraph FE["Web 前端层 (Vue 3 · Element Plus · ECharts · Pinia)"]
-        UI["五大业务可视化大屏 &amp; 交互视图<br/>Vue Router 4 · Axios · WebSocket 客户端"]:::web
-    end
+flowchart LR
+    UI["Web 前端层 (Vue 3 · :3000)<br/>Element Plus · ECharts · Pinia · Axios"]
 
     subgraph BE["Spring Boot 3.2 后端服务 (:8088/api)"]
-        SEC["Spring Security 6 + JWT 鉴权过滤器<br/>AuthService / CustomUserDetailsService"]:::sec
-        WS["AlertPushService<br/>WebSocket 实时告警推送"]:::sec
+        SEC["Spring Security 6 + JWT<br/>AuthService / CustomUserDetailsService"]
+        WS["AlertPushService<br/>WebSocket 实时告警推送"]
 
-        subgraph BIZ["业务 Controller &amp; Service 层"]
-            S1["EnergyService<br/>能源监控与能耗"]:::biz
-            S2["EnvironmentService<br/>空气质量与预警"]:::biz
-            S3["FinanceService<br/>交易风控与评分"]:::biz
-            S4["MedicalService<br/>患者病历与诊疗"]:::biz
-            S5["TrafficService &amp; ForumService<br/>交通仿真与社区"]:::biz
+        subgraph BIZ["五大业务 Service 层"]
+            S1["EnergyService · 能源监控与能耗"]
+            S2["EnvironmentService · 空气质量与预警"]
+            S3["FinanceService · 交易风控与评分"]
+            S4["MedicalService · 患者病历与诊疗"]
+            S5["TrafficService &amp; ForumService · 交通与社区"]
         end
 
-        subgraph AI["统一 AI 分析引擎层"]
-            AIS["AIAnalysisService (统一门面)<br/>AssistantService / JsonModelService"]:::ai
-        end
+        AIS["AIAnalysisService (统一门面)<br/>AssistantService / JsonModelService"]
+        SEC --> BIZ --> AIS
+        AIS --> WS
     end
 
     subgraph DATA["持久化、模型与外部能力"]
-        DB[("MySQL 8<br/>ai_empowerment_platform<br/>Spring Data JPA")]:::infra
-        LLM["DeepSeek API<br/>大语言模型推理"]:::infra
-        PY["python/ 模型训练与推理脚本<br/>AQI / 交通 / 医疗 DNN / CT"]:::infra
+        DB[("MySQL 8<br/>ai_empowerment_platform (JPA)")]
+        LLM["DeepSeek API<br/>大语言模型推理"]
+        PY["python/server/ (Flask/FastAPI 推理)<br/>environment / finance / medical / traffic / ct"]
     end
 
     UI -->|"REST API (JWT)"| SEC
-    UI <-->|"WebSocket 实时推送"| WS
-    SEC --> S1 & S2 & S3 & S4 & S5
-    S1 & S2 & S3 & S4 & S5 --> AIS
-    S1 & S2 & S3 & S4 & S5 --> DB
-    AIS --> WS
+    UI <-->|"WebSocket 告警"| WS
+    BIZ --> DB
     AIS --> LLM
-    AIS -.模型离线训练/推理.-> PY
+    AIS -.->|"模型推理"| PY
 ```
 
 ---
@@ -206,29 +195,13 @@ flowchart TB
 
 ```mermaid
 flowchart LR
-    classDef hub fill:#7C2D12,stroke:#FDBA74,color:#FFFFFF,stroke-width:1.5px
-    classDef svc fill:#0F766E,stroke:#5EEAD4,color:#FFFFFF,stroke-width:1.5px
-    classDef cap fill:#1E293B,stroke:#64748B,color:#F8FAFC,stroke-width:1px
+    HUB["AIAnalysisService<br/>统一分析入口"]
 
-    HUB["AIAnalysisService<br/>统一分析入口"]:::hub
-
-    E["EnergyAnalysisService<br/>能源 AI 分析"]:::svc
-    ENV["EnvironmentAnalysisService<br/>环境 AI 分析"]:::svc
-    FIN["FinanceAnalysisService<br/>金融风控分析"]:::svc
-    MED["MedicalAiDoctorService<br/>MedicalAiModelService"]:::svc
-    TRF["TrafficService<br/>交通仿真分析"]:::svc
-
-    E1["能耗趋势预测 · 设备异常检测 · 节能优化"]:::cap
-    ENV1["AQI 预测 · 污染预警 · 环境健康指数"]:::cap
-    FIN1["交易风险评分 · 可疑交易检测 · 行为画像"]:::cap
-    MED1["症状-疾病分析 · 相似病例推荐 · DNN 推理"]:::cap
-    TRF1["拥堵预测 · 沙盘模拟 · 级联影响分析"]:::cap
-
-    HUB --> E --> E1
-    HUB --> ENV --> ENV1
-    HUB --> FIN --> FIN1
-    HUB --> MED --> MED1
-    HUB --> TRF --> TRF1
+    HUB --> E["EnergyAnalysisService"] --> E1["能耗趋势预测 · 设备异常检测 · 节能优化"]
+    HUB --> ENV["EnvironmentAnalysisService"] --> ENV1["AQI 预测 · 污染预警 · 环境健康指数"]
+    HUB --> FIN["FinanceAnalysisService"] --> FIN1["交易风险评分 · 可疑交易检测 · 行为画像"]
+    HUB --> MED["MedicalAiDoctor / ModelService"] --> MED1["症状-疾病分析 · 相似病例推荐 · DNN 推理"]
+    HUB --> TRF["TrafficService"] --> TRF1["拥堵预测 · 沙盘模拟 · 级联影响分析"]
 ```
 
 ### AI分析覆盖的方法数
